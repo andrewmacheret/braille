@@ -14,11 +14,16 @@ var changedNodes = new Map();
 // goes up on every settings change, so late replies for old settings get ignored
 var generation = 0;
 
+var shouldSkip = function(node) {
+  var parent = node.parentElement;
+  return parent && (skipTags[parent.tagName] || parent.isContentEditable);
+};
+
 var findTextNodes = function() {
   var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
     acceptNode: function(node) {
       if (node.textContent.trim().length === 0) return NodeFilter.FILTER_REJECT;
-      if (node.parentElement && skipTags[node.parentElement.tagName]) return NodeFilter.FILTER_REJECT;
+      if (shouldSkip(node)) return NodeFilter.FILTER_REJECT;
       return NodeFilter.FILTER_ACCEPT;
     }
   });
@@ -54,7 +59,7 @@ var translateBatch = function(textNodes, settings, currentGeneration) {
     if (currentGeneration !== generation) return;
 
     textNodes.forEach(function(node, i) {
-      if (node.textContent !== originals[i]) return;
+      if (node.textContent !== originals[i] || shouldSkip(node)) return;
       node.textContent = response.texts[i];
       changedNodes.set(node, {original: originals[i], translated: response.texts[i]});
     });
